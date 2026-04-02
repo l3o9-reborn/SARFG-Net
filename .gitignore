@@ -1,0 +1,17 @@
+*.py[cod]
+*$py.class
+
+venv/
+.venv/
+env/
+ENV/
+
+src/.env
+.env
+
+build/
+dist/
+*.egg-info/
+.eggs/
+
+src/trained_models/*.pth

@@ -1,0 +1,107 @@
+# SARFG-Net: Robust SOC Estimation for Electric Rickshaw Batteries 🛺🔋
+
+This repository contains the official implementation of **SARFG-Net** (*Sensor-Adaptive Residual Feature Gating Network*),
+a deep learning framework for State-of-Charge (SOC) estimation. This project addresses the challenges of urban mobility
+in electric rickshaws by using physics-informed synthetic data to train noise-resilient models.
+
+## 📌 Research Overview
+This project compares hybrid architectures using a dataset generated via the **PyBaMM** (Python Battery Mathematical Modelling)
+library, specifically simulating Lead-Acid chemistry under varying "Day Scenarios" (Light, Heavy, and Irregular).
+
+* **Data Source:** Physics-based simulations using the `Sulzer2019` parameter set.
+* **SARFG-GRU:** Optimized for **Ideal/Lab conditions**.
+* **SARFG-LSTM:** Optimized for **Noisy/Real-world conditions** due to its superior cell-state memory.
+
+---
+
+## 🏗 Project Structure
+```text
+├── dataSets/               # Generated and filtered CSV datasets
+├── src/
+│   ├── results/                # Metrics (RMSE, MAE), Plots, and CSV predictions
+│   ├── trained_models/         # Saved .pth weights for GRU and LSTM variants
+│   ├── utility/                # Pre-trained MinMaxScaler artifacts
+│   ├── .env                    # Configuration for Noise levels and Hyperparameters
+│   ├── dataGeneration.py   # Uses PyBaMM to create synthetic battery cycles
+│   ├── refineData.py       # Cleans and filters the raw simulation data
+│   ├── dataRelations.py    # Computes feature correlations (V, I, T vs SOC)
+│   ├── visualizeData.py    # Generates time-series plots of battery signals
+│   ├── model.py            # Main training engine and SARFG-Net definitions
+│   ├── socTerminal.py      # Real-time CLI for manual data input
+│   └── playbackTest.py     # Live simulation of battery discharge cycles
+├── requirements.txt        # Project dependencies
+└── README.md               # Project documentation
+
+
+🚀 Workflow & Usage
+
+1. SET ENVIRONMENT VARIABLES
+
+    # --- CORE EXPERIMENT CONFIG ---
+    MODE=IDEAL       ####LOW_DATA | NOISY_LOW_DATA | IDEAL | NOISY
+    SEED=42
+
+    # --- HYPERPARAMETERS ---
+    EPOCHS=200
+    BATCH_SIZE=32
+    LEARNING_RATE=0.0005
+    WINDOW_SIZE=20
+    DROPOUT=0.1
+
+2. Get Into Virtual Environments and 
+    A. Create and Activate the Virtual Environment 
+        First, navigate to your project folder in your terminal or command prompt. 
+            Create the environment: 
+                Run python -m venv venv 
+                (you can replace the second "venv" with any name you prefer).
+            Activate the environment:
+                Windows (Command Prompt): venv\Scripts\activate
+                Windows (PowerShell): .\venv\Scripts\Activate.ps1
+                macOS / Linux: source venv/bin/activate
+
+    B. Install Dependencies
+        Ensure your requirements.txt file is in the same directory as your terminal. 
+
+        Install from file: 
+             pip install -r requirements.txt
+
+            Verification: You can run pip list or pip freeze to confirm the packages were installed correctly within the environment. 
+
+3. Data Generation Pipeline
+    Before training, you must generate the synthetic dataset:
+
+        Bash
+
+            cd src
+            python dataGeneration.py  # Creates raw battery_dataset.csv
+            python refineData.py      # Produces cleaned battery_dataset_filtered.csv
+
+        Optional: Run python dataRelations.py to see how Voltage and Current correlate with SOC, or python visualizeData.py to view the discharge curves.
+
+4. Model Training
+    Configure your scenario in .env (e.g., MODE=NOISY_LOW_DATA), then run:
+
+    Bash
+
+        python model.py
+
+    This will train four models: Pure GRU, Pure LSTM, SARFG-GRU, and SARFG-LSTM.
+
+4. Evaluation & Playback
+    To test the models against a simulated "live" battery stream:
+
+    Bash
+
+        python playbackTest.py
+        python socTerminal.py
+
+
+📊 Feature Correlation
+    Typical results from dataRelations.py show:
+
+        Voltage: Strong positive correlation with SOC.
+
+        Current: High variance due to pulse discharge patterns.
+
+        Temperature: Inversely related to internal resistance during heavy load.
+
