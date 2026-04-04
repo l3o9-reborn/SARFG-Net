@@ -231,8 +231,8 @@ def train_model(model, name):
 # Run Training
 m_gru = train_model(Pure_RNN("GRU"), "Pure_GRU")
 m_lstm = train_model(Pure_RNN("LSTM"), "Pure_LSTM")
-m_sarfg_cnn_gru = train_model(SARFG_CNN_GRU(), "SARFG-Net(GRU)")
-m_sarfg_cnn_lstm = train_model(SARFG_CNN_LSTM(), "SARFG-Net(LSTM)")
+m_sarfg_cnn_gru = train_model(SARFG_CNN_GRU(), "SARFG-Net_GRU")
+m_sarfg_cnn_lstm = train_model(SARFG_CNN_LSTM(), "SARFG-Net_LSTM")
 
 # =========================================================
 # 5. EVALUATION & SAVING
