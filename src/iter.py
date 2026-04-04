@@ -16,8 +16,8 @@ device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 DATA_PATH = SCRIPT_DIR.parent / "dataSets" / "battery_dataset_filtered.csv"
-RESULTS_PATH = SCRIPT_DIR.parent / "results" / "iteration_results.txt"
-os.makedirs(SCRIPT_DIR.parent / "results", exist_ok=True)
+RESULTS_PATH = f"results/hyper_parameters/iteration_results.txt"
+os.makedirs(f"results/hyper_parameters", exist_ok=True)
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 print(f"--> [System] Device: {device.type.upper()}")
