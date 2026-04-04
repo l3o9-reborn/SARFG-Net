@@ -24,6 +24,7 @@ library, specifically simulating Lead-Acid chemistry under varying "Day Scenario
 │   ├── .env                    # Configuration for Noise levels and Hyperparameters
 │   ├── dataGeneration.py   # Uses PyBaMM to create synthetic battery cycles
 │   ├── refineData.py       # Cleans and filters the raw simulation data
+│   ├── iter.py             # iterate throw hyper parameters for optimal result
 │   ├── dataRelations.py    # Computes feature correlations (V, I, T vs SOC)
 │   ├── visualizeData.py    # Generates time-series plots of battery signals
 │   ├── model.py            # Main training engine and SARFG-Net definitions
@@ -32,6 +33,15 @@ library, specifically simulating Lead-Acid chemistry under varying "Day Scenario
 ├── requirements.txt        # Project dependencies
 └── README.md               # Project documentation
 
+
+🚀 Clone the Repo
+
+    Navigate to you Terminal, Clone the Repository and navigate to the repo
+
+        Bash    
+            git clone https://github.com/l3o9-reborn/SARFG-Net.git
+            cd SARFG-Net
+    
 
 🚀 Workflow & Usage
 
