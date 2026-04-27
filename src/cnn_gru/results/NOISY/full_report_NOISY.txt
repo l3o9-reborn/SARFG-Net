@@ -1,0 +1,5 @@
+--- SOC ESTIMATION RESEARCH REPORT (NOISY) ---
+
+Model           | RMSE     | MAE      | MAPE%    | R2       | Violations
+--------------------------------------------------------------------------------
+CNN_GRU         | 0.07658 | 0.05363 | 15.12% | 0.9174 | 18.44%

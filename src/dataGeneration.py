@@ -208,13 +208,15 @@ def extract_data(solution, n_cells, age_factor):
     # Slice everything to the same length
     t, v, c, temp, s = t[:min_len], v[:min_len], c[:min_len], temp[:min_len], s[:min_len]
 
-    # add noise to voltage
-    v = v + np.random.normal(0, 0.05, size=len(v))
 
     data = []
     for i in range(min_len):
+        pack_voltage = v[i] * n_cells  # Scale voltage by number of cells for realism
+
+        # add moderate noise at pack level
+        pack_voltage += random.uniform(-0.05, 0.05) * n_cells  # Noise scaled with number of cells
         data.append({
-            "voltage": v[i] * n_cells ,  # Scale voltage by number of cells for realism
+            "voltage": pack_voltage,  # Scale voltage by number of cells for realism
             "current": c[i],
             "temperature": temp[i],
             "soc": s[i],
@@ -265,5 +267,5 @@ if __name__ == "__main__":
     if not os.path.exists("../dataSets"):
         os.makedirs("../dataSets")
 
-    df.to_csv("../dataSets/battery_dataset.csv", index=False)
-    print("Dataset saved as battery_dataset.csv")
+    df.to_csv("../dataSets/battery_dataset_2.csv", index=False)
+    print("Dataset saved as battery_dataset_2.csv")

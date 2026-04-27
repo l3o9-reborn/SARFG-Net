@@ -49,10 +49,10 @@ LR = float(os.getenv("LEARNING_RATE", 5e-4))
 DROPOUT = float(os.getenv("DROPOUT", 0.15))
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-DATA_PATH = SCRIPT_DIR.parent / "dataSets" / "battery_dataset_filtered.csv"
+DATA_PATH = SCRIPT_DIR.parent / "dataSets" / "noiseless_battery_dataset.csv"
 
 # Create Directory Structure
-output_dirs = [f"trained_models/{MODE}", f"utility/{MODE}", f"results/{MODE}"]
+output_dirs = [f"a/trained_models/{MODE}", f"a/utility/{MODE}", f"a/results/{MODE}"]
 for folder in output_dirs:
     os.makedirs(folder, exist_ok=True)
 
@@ -189,7 +189,7 @@ def train_model(model, name):
     
     best_loss = float('inf')
     patience, trigger = 25, 0
-    save_path = f"trained_models/{MODE}/{name}.pth"
+    save_path = f"a/trained_models/{MODE}/{name}.pth"
     
     print(f"\n[Training] {name}...")
     for epoch in range(EPOCHS):
@@ -254,7 +254,7 @@ def get_full_report(y_true, y_pred, current):
     return [rmse, mae, mape, r2, violations]
 
 # Save Scaler
-joblib.dump(scaler, f"utility/{MODE}/feature_scaler.pkl")
+joblib.dump(scaler, f"a/utility/{MODE}/feature_scaler.pkl")
 
 # Final Evaluation
 m_gru.eval(); m_lstm.eval(); m_sarfg_cnn_gru.eval(); m_sarfg_cnn_lstm.eval()
@@ -274,7 +274,7 @@ results = {
 }
 
 # Save Full Report Table
-report_path = f"results/{MODE}/full_report_{MODE}.txt"
+report_path = f"a/results/{MODE}/full_report_{MODE}.txt"
 with open(report_path, "w") as f:
     f.write(f"--- SOC ESTIMATION RESEARCH REPORT ({MODE}) ---\n\n")
     f.write(f"{'Model':<15} | {'RMSE':<8} | {'MAE':<8} | {'MAPE%':<8} | {'R2':<8} | {'Violations'}\n")
@@ -286,7 +286,7 @@ with open(report_path, "w") as f:
 pd.DataFrame({
     "True_SOC": Y_ts, "Pure_GRU": pred_gru, "Pure_LSTM": pred_lstm, 
     "SARFG_CNN_GRU": pred_sarfg_cnn_gru, "SARFG_CNN_LSTM": pred_sarfg_cnn_lstm, "Current": current_test
-}).to_csv(f"results/{MODE}/predictions_{MODE}.csv", index=False)
+}).to_csv(f"a/results/{MODE}/predictions_{MODE}.csv", index=False)
 
 
 # Plotting
