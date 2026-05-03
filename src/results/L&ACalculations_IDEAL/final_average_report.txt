@@ -1,0 +1,5 @@
+--- THESIS SUMMARY REPORT: IDEAL SCENARIO ---
+Model           | Avg Train Acc   | Avg Val Acc    
+--------------------------------------------------
+SARFG-CNN-GRU   | 0.96994 | 0.96973
+SARFG-CNN-LSTM  | 0.96950 | 0.96914

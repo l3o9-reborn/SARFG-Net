@@ -1,5 +1,0 @@
---- SOC ESTIMATION RESEARCH REPORT (IDEAL) ---
-
-Model           | RMSE     | MAE      | MAPE%    | R2       | Violations
---------------------------------------------------------------------------------
-CNN_GRU         | 0.03256 | 0.01733 | 5.21% | 0.9851 | 13.27%

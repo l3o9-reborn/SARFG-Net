@@ -1,0 +1,5 @@
+--- THESIS SUMMARY REPORT: LOW_DATA SCENARIO ---
+Model           | Avg Train Acc   | Avg Val Acc    
+--------------------------------------------------
+SARFG-CNN-GRU   | 0.94640 | 0.94270
+SARFG-CNN-LSTM  | 0.94811 | 0.94554

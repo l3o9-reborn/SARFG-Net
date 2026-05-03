@@ -1,0 +1,5 @@
+--- THESIS SUMMARY REPORT: NOISY SCENARIO ---
+Model           | Avg Train Acc   | Avg Val Acc    
+--------------------------------------------------
+SARFG-CNN-GRU   | 0.94088 | 0.93029
+SARFG-CNN-LSTM  | 0.94090 | 0.93095

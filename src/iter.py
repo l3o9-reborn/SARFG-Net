@@ -15,7 +15,7 @@ torch.manual_seed(SEED)
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-DATA_PATH = SCRIPT_DIR.parent / "dataSets" / "battery_dataset_filtered.csv"
+DATA_PATH = SCRIPT_DIR.parent / "dataSets" / "refined_battery_dataset.csv"
 RESULTS_PATH = f"results/hyper_parameters/iteration_results.txt"
 os.makedirs(f"results/hyper_parameters", exist_ok=True)
 
@@ -72,13 +72,13 @@ def create_windows(data, target, start, end, window_size):
 # =========================================================
 
 def run_experiment(w_size, b_size, epochs):
-    print(f"\n🚀 Running: Window={w_size}, Batch={b_size}, Epochs={epochs}")
+    print(f"\n Running: Window={w_size}, Batch={b_size}, Epochs={epochs}")
     
     # --- Data Loading ---
     df = pd.read_csv(DATA_PATH)
-    v = df["voltage"].values + np.random.normal(0, 0.5, len(df))
-    i = df["current"].values + np.random.normal(0, 5, len(df))
-    t = df["temperature"].values + np.random.normal(0, 5, len(df))
+    v = df["voltage"].values 
+    i = df["current"].values 
+    t = df["temperature"].values
     y = df["soc"].values / 100.0
 
     features = np.column_stack([v, i, t])
@@ -165,15 +165,15 @@ def run_experiment(w_size, b_size, epochs):
 
 if __name__ == "__main__":
     # Define your testing grids
-    WINDOWS = [20]
-    BATCHES = [16, 32 , 64]
-    EPOCH_LIST = [600]
+    WINDOWS = [5, 10, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25]
+    BATCHES = [8, 16, 32, 64]
+    EPOCH_LIST = [200]
 
-    # Add header to the file if it's new
-    if not RESULTS_PATH.exists():
-        with open(RESULTS_PATH, "w") as f:
-            f.write("=== RESEARCH ITERATION LOG ===\n")
-            f.write("-" * 80 + "\n")
+    #Add header to the file if it's new
+    # if not RESULTS_PATH.exists():
+    #     with open(RESULTS_PATH, "w") as f:
+    #         f.write("=== RESEARCH ITERATION LOG ===\n")
+    #         f.write("-" * 80 + "\n")
 
     all_results = []
 
@@ -185,4 +185,4 @@ if __name__ == "__main__":
 
     # Save a final CSV summary for easy plotting
     pd.DataFrame(all_results).to_csv(SCRIPT_DIR.parent / "results" / "iteration_summary.csv", index=False)
-    print(f"\n✅ All iterations complete. Results saved to {RESULTS_PATH}")
+    print(f"\n All iterations complete. Results saved to {RESULTS_PATH}")

@@ -14,11 +14,11 @@ import os
 # Load CSV
 
 
-df = pd.read_csv("../dataSets/battery_dataset.csv")
+df = pd.read_csv("../dataSets/clean_battery_dataset.csv")
 
-# Filter : kep SOC <= 99.99
+# Filter : kep SOC <= 100
 
-df_filtered = df[df["soc"] <= 99.99 ]
+df_filtered = df[df["soc"] <= 100.00 ]
 
 # Might drop some rows and columns in future for better training, but for now we will keep all the data and only filter out the unrealistic SOC values.
 
@@ -27,6 +27,6 @@ df_filtered = df[df["soc"] <= 99.99 ]
 if not os.path.exists("../dataSets"):
     os.makedirs("../dataSets")
 
-df_filtered.to_csv("../dataSets/battery_dataset_filtered.csv", index=False)
+df_filtered.to_csv("../dataSets/refined_battery_dataset.csv", index=False)
 print("Original rows:", len(df))
 print("Filtered rows:", len(df_filtered))

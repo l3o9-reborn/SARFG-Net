@@ -29,12 +29,12 @@ SEED = int(os.getenv("SEED", 42))
 np.random.seed(SEED)
 torch.manual_seed(SEED)
 
-MODE = os.getenv("MODE", "IDEAL")
+MODE = os.getenv("MODE", "NOISY")
 configs = {
     "IDEAL": {"v_noise": 0, "i_noise": 0, "t_noise": 0, "ratio": 1.0},
-    "NOISY": {"v_noise": 0.5, "i_noise": 5.0, "t_noise": 5.0, "ratio": 1.0},
+    "NOISY": {"v_noise": 0.3, "i_noise": 0.5, "t_noise": 5.0, "ratio": 1.0},
     "LOW_DATA": {"v_noise": 0, "i_noise": 0, "t_noise": 0, "ratio": 0.05},
-    "NOISY_LOW_DATA": {"v_noise": 0.5, "i_noise": 5.0, "t_noise": 5.0, "ratio": 0.05}, 
+    "NOISY_LOW_DATA": {"v_noise": 0.3, "i_noise": 0.5, "t_noise": 5.0, "ratio": 0.05}, 
 }
 cfg = configs[MODE]
 
@@ -43,16 +43,16 @@ print(f"--> [System] Mode: {MODE} | Device: {device.type.upper()}")
 
 # Hyperparameters from .env
 WINDOW_SIZE = int(os.getenv("WINDOW_SIZE", 20))
-BATCH_SIZE = int(os.getenv("BATCH_SIZE", 32))
+BATCH_SIZE = int(os.getenv("BATCH_SIZE", 16))
 EPOCHS = int(os.getenv("EPOCHS", 200))
 LR = float(os.getenv("LEARNING_RATE", 5e-4))
 DROPOUT = float(os.getenv("DROPOUT", 0.15))
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-DATA_PATH = SCRIPT_DIR.parent / "dataSets" / "noiseless_battery_dataset.csv"
+DATA_PATH = SCRIPT_DIR.parent / "dataSets" / "battery_dataset_filtered.csv"
 
 # Create Directory Structure
-output_dirs = [f"a/trained_models/{MODE}", f"a/utility/{MODE}", f"a/results/{MODE}"]
+output_dirs = [f"trained_models/{MODE}", f"utility/{MODE}", f"results/{MODE}"]
 for folder in output_dirs:
     os.makedirs(folder, exist_ok=True)
 
@@ -110,6 +110,47 @@ def init_weights(m):
     elif isinstance(m, (nn.GRU, nn.LSTM)):
         for name, param in m.named_parameters():
             if 'weight' in name: nn.init.orthogonal_(param)
+
+class CNN_GRU(nn.Module):
+    def __init__(self, in_dim=3, hidden=64):
+        super().__init__()
+        self.feature_gate = nn.Sequential(
+            nn.Linear(in_dim, 32),
+            nn.Mish(),
+            nn.Linear(32, in_dim),
+            nn.Sigmoid()
+        )
+        self.cnn = nn.Sequential(
+            nn.Conv1d(in_dim, 32, kernel_size=5, padding=2),
+            nn.Mish(),
+            nn.Dropout(DROPOUT)
+        )
+        self.gru = nn.GRU(32, hidden, batch_first=True)
+        self.fc = nn.Linear(hidden, 1)
+
+    def forward(self, x): 
+        x = x.transpose(1, 2) 
+        x = self.cnn(x).transpose(1, 2)
+        _, h = self.gru(x)
+        return torch.clamp(self.fc(h[-1]), 0.0, 1.0)
+
+class CNN_LSTM(nn.Module):
+    def __init__(self, in_dim=3, hidden=64):
+        super().__init__()
+        self.cnn = nn.Sequential(
+            nn.Conv1d(in_dim, 32, kernel_size=5, padding=2),
+            nn.Mish(),
+            nn.Dropout(DROPOUT)
+        )
+        self.lstm = nn.LSTM(32, hidden, batch_first=True)
+        self.fc = nn.Linear(hidden, 1)
+    
+    def forward(self, x):
+        x = x.transpose(1, 2) 
+        x = self.cnn(x).transpose(1, 2)
+        _, (h, c) = self.lstm(x)
+        return torch.clamp(self.fc(h[-1]), 0.0, 1.0)
+    
 
 class SARFG_CNN_GRU(nn.Module):
     def __init__(self, in_dim=3, hidden=64):
@@ -188,8 +229,8 @@ def train_model(model, name):
     criterion = nn.MSELoss()
     
     best_loss = float('inf')
-    patience, trigger = 25, 0
-    save_path = f"a/trained_models/{MODE}/{name}.pth"
+    patience, trigger = 15, 0
+    save_path = f"trained_models/{MODE}/{name}.pth"
     
     print(f"\n[Training] {name}...")
     for epoch in range(EPOCHS):
@@ -229,6 +270,8 @@ def train_model(model, name):
     return model
 
 # Run Training
+m_cnn_gru = train_model(CNN_GRU(), "CNN-GRU")
+m_cnn_lstm = train_model(CNN_LSTM(), "CNN-LSTM")
 m_gru = train_model(Pure_RNN("GRU"), "Pure_GRU")
 m_lstm = train_model(Pure_RNN("LSTM"), "Pure_LSTM")
 m_sarfg_cnn_gru = train_model(SARFG_CNN_GRU(), "SARFG-Net_GRU")
@@ -254,7 +297,7 @@ def get_full_report(y_true, y_pred, current):
     return [rmse, mae, mape, r2, violations]
 
 # Save Scaler
-joblib.dump(scaler, f"a/utility/{MODE}/feature_scaler.pkl")
+joblib.dump(scaler, f"utility/{MODE}/feature_scaler.pkl")
 
 # Final Evaluation
 m_gru.eval(); m_lstm.eval(); m_sarfg_cnn_gru.eval(); m_sarfg_cnn_lstm.eval()
@@ -262,6 +305,8 @@ with torch.no_grad():
     x_test_t = torch.tensor(X_ts).to(device)
     pred_gru = m_gru(x_test_t).cpu().numpy().flatten()
     pred_lstm = m_lstm(x_test_t).cpu().numpy().flatten()
+    pred_cnn_gru = m_cnn_gru(x_test_t).cpu().numpy().flatten()
+    pred_cnn_lstm = m_cnn_lstm(x_test_t).cpu().numpy().flatten()
     pred_sarfg_cnn_gru = m_sarfg_cnn_gru(x_test_t).cpu().numpy().flatten()
     pred_sarfg_cnn_lstm = m_sarfg_cnn_lstm(x_test_t).cpu().numpy().flatten()
 
@@ -269,12 +314,14 @@ with torch.no_grad():
 results = {
     "Pure_GRU": get_full_report(Y_ts, pred_gru, current_test),
     "Pure_LSTM": get_full_report(Y_ts, pred_lstm, current_test),
+    "CNN-GRU": get_full_report(Y_ts, pred_cnn_gru, current_test),
+    "CNN-LSTM": get_full_report(Y_ts, pred_cnn_lstm, current_test),
     "SARFG_CNN_GRU": get_full_report(Y_ts, pred_sarfg_cnn_gru, current_test),
     "SARFG_CNN_LSTM": get_full_report(Y_ts, pred_sarfg_cnn_lstm, current_test)
 }
 
 # Save Full Report Table
-report_path = f"a/results/{MODE}/full_report_{MODE}.txt"
+report_path = f"results/{MODE}/full_report_{MODE}.txt"
 with open(report_path, "w") as f:
     f.write(f"--- SOC ESTIMATION RESEARCH REPORT ({MODE}) ---\n\n")
     f.write(f"{'Model':<15} | {'RMSE':<8} | {'MAE':<8} | {'MAPE%':<8} | {'R2':<8} | {'Violations'}\n")
@@ -284,18 +331,20 @@ with open(report_path, "w") as f:
 
 # Save Predictions CSV
 pd.DataFrame({
-    "True_SOC": Y_ts, "Pure_GRU": pred_gru, "Pure_LSTM": pred_lstm, 
+    "True_SOC": Y_ts, "Pure_GRU": pred_gru, "Pure_LSTM": pred_lstm, "CNN-GRU": pred_cnn_gru, "CNN-LSTM": pred_cnn_lstm,
     "SARFG_CNN_GRU": pred_sarfg_cnn_gru, "SARFG_CNN_LSTM": pred_sarfg_cnn_lstm, "Current": current_test
-}).to_csv(f"a/results/{MODE}/predictions_{MODE}.csv", index=False)
+}).to_csv(f"results/{MODE}/predictions_{MODE}.csv", index=False)
 
 
 # Plotting
 plt.figure(figsize=(12, 6))
-plt.plot(Y_ts[:500], 'k', label='Actual', linewidth=2)
-plt.plot(pred_sarfg_cnn_gru[:500], 'r', label='SARFG-CNN-GRU', alpha=0.6)
-plt.plot(pred_gru[:500], 'b--', label='Baseline (GRU)', alpha=0.6)
-plt.plot(pred_lstm[:500], 'g--', label='Baseline (LSTM)', alpha=0.6)
-plt.plot(pred_sarfg_cnn_lstm[:500], 'm--', label='SARFG-CNN-LSTM', alpha=0.6)
+plt.plot(Y_ts[:5000], 'k', label='Actual', linewidth=2)
+plt.plot(pred_gru[:5000], 'b--', label='Baseline (GRU)', alpha=0.6)
+plt.plot(pred_lstm[:5000], 'g--', label='Baseline (LSTM)', alpha=0.6)
+plt.plot(pred_cnn_gru[:5000], 'b--', label='Baseline (GRU)', alpha=0.6)
+plt.plot(pred_cnn_lstm[:5000], 'g--', label='Baseline (LSTM)', alpha=0.6)
+plt.plot(pred_sarfg_cnn_gru[:5000], 'r', label='SARFG-CNN-GRU', alpha=0.6)
+plt.plot(pred_sarfg_cnn_lstm[:5000], 'm--', label='SARFG-CNN-LSTM', alpha=0.6)
 plt.title(f"SOC Prediction Comparison ({MODE})")
 plt.legend(); plt.grid(True)
 plt.savefig(f"results/{MODE}/plot_{MODE}.png")

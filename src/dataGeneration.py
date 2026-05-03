@@ -193,7 +193,6 @@ def extract_data(solution, n_cells, age_factor):
     c = solution["Current [A]"].entries
     temp = solution["Cell temperature [K]"].entries
     s = solution["State of Charge"].entries
-    r = solution['Local ECM resistance [Ohm]'].entries
 
     # Flatten arrays if they're multidimensional (temperature/SOC might be 2D)
     t = np.atleast_1d(t).flatten()
@@ -208,21 +207,15 @@ def extract_data(solution, n_cells, age_factor):
     # Slice everything to the same length
     t, v, c, temp, s = t[:min_len], v[:min_len], c[:min_len], temp[:min_len], s[:min_len]
 
-
     data = []
     for i in range(min_len):
-        pack_voltage = v[i] * n_cells  # Scale voltage by number of cells for realism
-
-        # add moderate noise at pack level
-        pack_voltage += random.uniform(-0.05, 0.05) * n_cells  # Noise scaled with number of cells
         data.append({
-            "voltage": pack_voltage,  # Scale voltage by number of cells for realism
+            "voltage": v[i] * n_cells ,  # Scale voltage by number of cells for realism
             "current": c[i],
             "temperature": temp[i],
             "soc": s[i],
             "n_cells": n_cells,
-            "age_factor": age_factor,
-            "IIR": r[i]
+            "age_factor": age_factor
         })
 
     return data
@@ -250,11 +243,11 @@ def generate_dataset(n_runs=20):
                 data = extract_data(solution, n_cells, age_factor)
                 dataset.extend(data)
                 successful_runs += 1
-                print(f"  Done. (Data points: {len(data)})")
+                print(f"Done. (Data points: {len(data)})")
             except Exception as e:
-                print(f"  Extraction error: {type(e).__name__}")
+                print(f"Extraction error: {type(e).__name__}")
         else:
-            print(f"  Solver failed.")
+            print(f"Solver failed.")
 
     return pd.DataFrame(dataset)
 
@@ -267,5 +260,5 @@ if __name__ == "__main__":
     if not os.path.exists("../dataSets"):
         os.makedirs("../dataSets")
 
-    df.to_csv("../dataSets/battery_dataset_2.csv", index=False)
-    print("Dataset saved as battery_dataset_2.csv")
+    df.to_csv("../dataSets/clean_battery_dataset.csv", index=False)
+    print("Dataset saved as clean_battery_dataset.csv")
